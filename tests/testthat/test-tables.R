@@ -104,3 +104,75 @@ test_that("panble() writes a pander table when knitting to PDF", {
   expect_match(paste(out, collapse = "\n"), "Pinus", fixed = TRUE)
   expect_match(paste(out, collapse = "\n"), "tab:tbl", fixed = TRUE)
 })
+
+## the columns SpaDES.core::moduleParams(), moduleInputs() and moduleOutputs() return
+paramsTable <- data.frame(
+  paramName = "fireTimestep", paramClass = "numeric", default = "1", min = "1", max = "NA",
+  paramDesc = "Time interval between burn events.", cacheKey = "TRUE"
+)
+inputsTable <- data.frame(
+  objectName = "studyArea", objectClass = "SpatVector",
+  desc = "Polygon of the area to simulate.", sourceURL = NA_character_
+)
+outputsTable <- data.frame(
+  objectName = "fireSizes", objectClass = "data.table", desc = "Fire sizes, per year."
+)
+
+test_that("moduleTable() makes a PDF parameter table a landscape longtable with a repeated header", {
+  local_mocked_bindings(is_latex_output = function(...) TRUE)
+
+  out <- paste(moduleTable(paramsTable, caption = "Parameters."), collapse = "\n")
+
+  ## a float cannot break across pages: a long one was cut off, or stopped LaTeX outright
+  expect_match(out, "\\begin{longtable}", fixed = TRUE)
+  expect_match(out, "\\endhead", fixed = TRUE)
+  expect_match(out, "\\begin{landscape}", fixed = TRUE)
+  expect_match(out, "p{6.5cm}", fixed = TRUE)
+  expect_match(out, "p{2.5cm}", fixed = TRUE)
+  expect_match(out, "Parameters.", fixed = TRUE)
+})
+
+test_that("moduleTable() keeps a PDF inputs or outputs table upright, with its text columns set", {
+  local_mocked_bindings(is_latex_output = function(...) TRUE)
+
+  inputs <- paste(moduleTable(inputsTable), collapse = "\n")
+  outputs <- paste(moduleTable(outputsTable), collapse = "\n")
+
+  expect_match(inputs, "\\begin{longtable}", fixed = TRUE)
+  expect_no_match(inputs, "landscape", fixed = TRUE)
+  expect_match(inputs, "p{6cm}", fixed = TRUE)
+  expect_match(inputs, "p{3.5cm}", fixed = TRUE)
+  expect_match(outputs, "p{7cm}", fixed = TRUE)
+  expect_no_match(outputs, "landscape", fixed = TRUE)
+})
+
+test_that("moduleTable() takes widths and landscape from its arguments", {
+  local_mocked_bindings(is_latex_output = function(...) TRUE)
+
+  out <- paste(moduleTable(inputsTable, widths = c(desc = "5cm"), landscape = TRUE), collapse = "\n")
+
+  expect_match(out, "p{5cm}", fixed = TRUE)
+  expect_no_match(out, "p{6cm}", fixed = TRUE)
+  expect_match(out, "p{3.5cm}", fixed = TRUE)
+  expect_match(out, "\\begin{landscape}", fixed = TRUE)
+})
+
+test_that("moduleTable() sets no widths on a table of other columns", {
+  local_mocked_bindings(is_latex_output = function(...) TRUE)
+
+  out <- paste(moduleTable(data.frame(species = "Pinus", n = 2L)), collapse = "\n")
+
+  expect_match(out, "\\begin{longtable}", fixed = TRUE)
+  expect_no_match(out, "p\\{[0-9.]+cm\\}")
+})
+
+test_that("moduleTable() writes an HTML table for the website", {
+  local_mocked_bindings(is_latex_output = function(...) FALSE)
+
+  out <- moduleTable(paramsTable, caption = "Parameters.")
+
+  expect_s3_class(out, "kableExtra")
+  expect_match(paste(out, collapse = "\n"), "<table", fixed = TRUE)
+  expect_match(paste(out, collapse = "\n"), "fireTimestep", fixed = TRUE)
+  expect_no_match(paste(out, collapse = "\n"), "longtable", fixed = TRUE)
+})
