@@ -1,3 +1,14 @@
+# SpaDES.docs (development version)
+
+## New features
+
+* New `moduleTable()` formats a module's inputs, parameters or outputs table (from
+  `SpaDES.core::moduleInputs()`, `moduleParams()` or `moduleOutputs()`) for both the website
+  and the PDF of a manual. In the PDF it is a `longtable` that continues across pages with
+  its header repeated, in small type, with widths on the description columns, and a
+  parameter table goes on landscape pages. A floating table cannot break across pages: a
+  long one was cut off, and one long enough stopped LaTeX with "Dimension too large".
+
 # SpaDES.docs 0.6.5
 
 ## Bug fixes
