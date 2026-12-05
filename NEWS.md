@@ -1,3 +1,12 @@
+# SpaDES.docs 0.6.7
+
+## Dependency changes
+
+* `Require` now comes from CRAN: the `Remotes` entry pointing at its GitHub `main` branch is gone.
+  SpaDES.docs uses only functions CRAN's `Require` 2.1.1 has, and the entry made the dependency
+  solve fail for a package that pins `PredictiveEcology/Require@development` and needs SpaDES.docs
+  (two sources for one package).
+
 # SpaDES.docs 0.6.6
 
 ## New features
