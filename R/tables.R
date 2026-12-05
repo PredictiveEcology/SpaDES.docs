@@ -143,3 +143,90 @@ panble <- function(
     return(outTable)
   }
 }
+
+#' Table of a module's inputs, parameters or outputs for a manual
+#'
+#' Formats the table from `SpaDES.core::moduleInputs()`, `moduleParams()` or
+#' `moduleOutputs()` so that it fits the page in both the website and the PDF of a
+#' manual. When knitting to PDF it is a `longtable`, which continues across pages
+#' and repeats its header on each: a floating table cannot break across pages, so
+#' a long one was cut off at the bottom of the page, or stopped LaTeX with
+#' "Dimension too large". It is set in small type, the description columns get
+#' widths so that their text wraps, and a parameter table, which has the most
+#' columns, goes on landscape pages.
+#'
+#' The kind of table is read from its columns: `paramName` makes a parameter
+#' table, `sourceURL` an inputs table, `objectName` without `sourceURL` an outputs
+#' table. The default widths are
+#' - inputs: `desc` 6cm, `sourceURL` 3.5cm;
+#' - parameters: `default` 2.5cm, `paramDesc` 6.5cm;
+#' - outputs: `desc` 7cm.
+#'
+#' Columns without a width take their natural width.
+#'
+#' @param x a `data.frame` from `SpaDES.core::moduleInputs()`, `moduleParams()`
+#'   or `moduleOutputs()`.
+#'
+#' @param caption the table caption, or `NULL` for none.
+#'
+#' @param widths named character vector of LaTeX widths (e.g. `c(desc = "5cm")`),
+#'   by column name, replacing the defaults for the columns it names.
+#'
+#' @param landscape logical; put the PDF table on landscape pages. `NULL`, the
+#'   default, does so for a parameter table only.
+#'
+#' @param font_size font size of the PDF table, in points.
+#'
+#' @return a `kableExtra` table: LaTeX when knitting to PDF, HTML otherwise.
+#'
+#' @export
+#' @importFrom knitr is_latex_output kable
+#' @importFrom kableExtra kable_styling landscape column_spec
+#'
+#' @examples
+#' params <- data.frame(
+#'   paramName = "fireTimestep", paramClass = "numeric", default = "1",
+#'   min = "1", max = "NA", paramDesc = "Time interval between burn events."
+#' )
+#' moduleTable(params, caption = "Parameters.")
+moduleTable <- function(x, caption = NULL, widths = NULL, landscape = NULL, font_size = 8) {
+  type <- if ("paramName" %in% names(x)) {
+    "params"
+  } else if ("sourceURL" %in% names(x)) {
+    "inputs"
+  } else if ("objectName" %in% names(x)) {
+    "outputs"
+  } else {
+    "other"
+  }
+  if (is.null(landscape)) {
+    landscape <- identical(type, "params")
+  }
+
+  if (!is_latex_output()) {
+    tab <- kable(x, format = "html", caption = caption, row.names = FALSE)
+    return(kable_styling(tab, full_width = TRUE))
+  }
+
+  w <- switch(type,
+    params = c(default = "2.5cm", paramDesc = "6.5cm"),
+    inputs = c(desc = "6cm", sourceURL = "3.5cm"),
+    outputs = c(desc = "7cm"),
+    character(0)
+  )
+  w[names(widths)] <- widths
+  w <- w[names(w) %in% names(x)]
+
+  tab <- kable(x,
+    format = "latex", caption = caption, row.names = FALSE,
+    longtable = TRUE, booktabs = TRUE
+  )
+  tab <- kable_styling(tab, latex_options = "repeat_header", font_size = font_size)
+  for (nm in names(w)) {
+    tab <- column_spec(tab, which(names(x) == nm), width = w[[nm]])
+  }
+  if (isTRUE(landscape)) {
+    tab <- kableExtra::landscape(tab)
+  }
+  tab
+}
