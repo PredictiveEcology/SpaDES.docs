@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">SpaDES.docs</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.6.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,6 +37,14 @@
       <small>Source: <a href="https://github.com/PredictiveEcology/SpaDES.docs/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.6.7" id="spadesdocs-067">SpaDES.docs 0.6.7<a class="anchor" aria-label="anchor" href="#spadesdocs-067"></a></h2>
+<div class="section level3">
+<h3 id="dependency-changes-0-6-7">Dependency changes<a class="anchor" aria-label="anchor" href="#dependency-changes-0-6-7"></a></h3>
+<ul><li>
+<code>Require</code> now comes from CRAN: the <code>Remotes</code> entry pointing at its GitHub <code>main</code> branch is gone. SpaDES.docs uses only functions CRAN’s <code>Require</code> 2.1.1 has, and the entry made the dependency solve fail for a package that pins <code>PredictiveEcology/Require@development</code> and needs SpaDES.docs (two sources for one package).</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.6.6" id="spadesdocs-066">SpaDES.docs 0.6.6<a class="anchor" aria-label="anchor" href="#spadesdocs-066"></a></h2>
 <div class="section level3">
