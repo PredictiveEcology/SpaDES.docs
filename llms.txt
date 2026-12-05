@@ -103,6 +103,9 @@ package in the same call.
 - [`manualVersion()`](https://predictiveecology.github.io/SpaDES.docs/reference/manualVersion.md)
   : The manual's version, from its DESCRIPTION
 
+- [`moduleTable()`](https://predictiveecology.github.io/SpaDES.docs/reference/moduleTable.md)
+  : Table of a module's inputs, parameters or outputs for a manual
+
 - [`panble()`](https://predictiveecology.github.io/SpaDES.docs/reference/panble.md)
   : Pander and kable wrapper function
 
