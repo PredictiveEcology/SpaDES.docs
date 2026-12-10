@@ -221,7 +221,22 @@ moduleTable <- function(x, caption = NULL, widths = NULL, landscape = NULL, font
     format = "latex", caption = caption, row.names = FALSE,
     longtable = TRUE, booktabs = TRUE
   )
-  tab <- kable_styling(tab, latex_options = "repeat_header", font_size = font_size)
+  ## The header repeated on each later page gets kable's caption without its label. kableExtra
+  ## strips the label only in its \label{} form; in a bookdown book it is (\#tab:...), so every
+  ## page of the table defined the label again. The caption is read back from the table, not
+  ## taken from `caption`, because kable has escaped it for LaTeX.
+  continued <- "\\textit{(continued)}"
+  captionTex <- kableExtra::magic_mirror(tab)$caption
+  if (length(captionTex) == 1L && !is.na(captionTex)) {
+    captionTex <- trimws(gsub("\\\\label\\{[^}]*\\}|\\(\\\\#[^)]*\\)", "", captionTex))
+    if (nzchar(captionTex)) {
+      continued <- paste(captionTex, continued)
+    }
+  }
+  tab <- kable_styling(tab,
+    latex_options = "repeat_header", font_size = font_size,
+    repeat_header_method = "replace", repeat_header_text = continued
+  )
   for (nm in names(w)) {
     tab <- column_spec(tab, which(names(x) == nm), width = w[[nm]])
   }

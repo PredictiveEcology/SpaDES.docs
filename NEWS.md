@@ -1,3 +1,13 @@
+# SpaDES.docs (development version)
+
+## Bug fixes
+
+* `moduleTable()` no longer defines the table's label on every page of a PDF table. The header
+  it repeats on later pages copied kable's caption, label included; kableExtra removes a
+  `\label{}` there but not bookdown's `(\#tab:...)`, so a bookdown book warned "Label multiply
+  defined" once per page. The repeated header now carries the caption text, marked
+  *(continued)*.
+
 # SpaDES.docs 0.6.7
 
 ## Dependency changes

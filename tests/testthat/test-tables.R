@@ -105,6 +105,9 @@ test_that("panble() writes a pander table when knitting to PDF", {
   expect_match(paste(out, collapse = "\n"), "tab:tbl", fixed = TRUE)
 })
 
+## gregexpr() returns -1 when nothing matches, so count the positions, not its length
+nMatches <- function(x, pattern) sum(gregexpr(pattern, x, fixed = TRUE)[[1]] > 0)
+
 ## the columns SpaDES.core::moduleParams(), moduleInputs() and moduleOutputs() return
 paramsTable <- data.frame(
   paramName = "fireTimestep", paramClass = "numeric", default = "1", min = "1", max = "NA",
@@ -130,6 +133,56 @@ test_that("moduleTable() makes a PDF parameter table a landscape longtable with 
   expect_match(out, "p{6.5cm}", fixed = TRUE)
   expect_match(out, "p{2.5cm}", fixed = TRUE)
   expect_match(out, "Parameters.", fixed = TRUE)
+})
+
+test_that("moduleTable() repeats a bookdown caption on later pages without its label", {
+  local_mocked_bindings(is_latex_output = function(...) TRUE)
+  localOptsKnit(bookdown.internal.label = TRUE)
+  old <- knitr::opts_current$get()
+  knitr::opts_current$set(label = "moduleParams-x")
+  withr::defer(knitr::opts_current$restore(old))
+
+  out <- paste(moduleTable(paramsTable, caption = "Parameters."), collapse = "\n")
+
+  ## bookdown makes each (\#tab:...) a \label, and the repeated header is set on every
+  ## page: a label there was "multiply defined" once per page of the table
+  expect_identical(nMatches(out, "(\\#tab:moduleParams-x)"), 1L)
+  expect_match(out, "\\caption[]{Parameters. \\textit{(continued)}}", fixed = TRUE)
+})
+
+test_that("moduleTable() repeats the caption escaped for LaTeX, as on the first page", {
+  local_mocked_bindings(is_latex_output = function(...) TRUE)
+
+  out <- paste(moduleTable(paramsTable, caption = "Biomass_core parameters, 100% of them."), collapse = "\n")
+
+  ## a raw _ or % in the repeated header would stop LaTeX
+  expect_identical(nMatches(out, "Biomass\\_core parameters, 100\\% of them."), 2L)
+  expect_no_match(out, "Biomass_core", fixed = TRUE)
+})
+
+test_that("moduleTable() keeps a LaTeX \\label{} on the first page only", {
+  local_mocked_bindings(is_latex_output = function(...) TRUE)
+  localOptsKnit(bookdown.internal.label = FALSE)
+  old <- knitr::opts_current$get()
+  knitr::opts_current$set(label = "moduleParams-x")
+  withr::defer(knitr::opts_current$restore(old))
+
+  out <- paste(moduleTable(paramsTable, caption = "Parameters."), collapse = "\n")
+
+  ## outside bookdown the label is \label{}; it, too, stays on the first page only
+  expect_identical(nMatches(out, "\\label{tab:moduleParams-x}"), 1L)
+  expect_match(out, "\\caption[]{Parameters. \\textit{(continued)}}", fixed = TRUE)
+})
+
+test_that("moduleTable() marks later pages continued, with no caption text, when there is none", {
+  local_mocked_bindings(is_latex_output = function(...) TRUE)
+
+  ## neither may leave a stray space or empty text before "(continued)"
+  for (caption in list(NULL, "")) {
+    out <- paste(moduleTable(inputsTable, caption = caption), collapse = "\n")
+
+    expect_match(out, "{\\textit{(continued)}}", fixed = TRUE)
+  }
 })
 
 test_that("moduleTable() keeps a PDF inputs or outputs table upright, with its text columns set", {
